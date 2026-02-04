@@ -1,0 +1,68 @@
+
+services:
+  # 1. Backend PHP
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ci4_app
+    restart: unless-stopped
+    working_dir: /var/www/html
+    volumes:
+      - ./lapanganku.id:/var/www/html
+    networks:
+      - lapanganku-net
+
+  # 2. Web Server Nginx
+  webserver:
+    image: nginx:alpine
+    container_name: ci4_nginx
+    restart: unless-stopped
+    ports:
+      - "1234:80"
+    volumes:
+
+      - ./lapanganku.id:/var/www/html
+    depends_on:
+      - app
+    networks:
+      - lapanganku-net
+
+  # 3. Database MariaDB
+  db:
+    image: mariadb:10.11
+    container_name: ci4_db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: lapanganku_db
+      MYSQL_root_PASSWORD: rifqi # Ganti Password Ini
+      MYSQL_USER: user_lapangan
+      MYSQL_PASSWORD: rifqi     # Ganti Password Ini
+    volumes:
+      - dbdata:/var/lib/mysql
+      # Import SQL otomatis saat pertama kali jalan
+      - ./lapanganku.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - lapanganku-net
+
+  # 4. phpMyAdmin
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: ci4_pma
+    restart: always
+    environment:
+      PMA_HOST: db
+      MYSQL_ROOT_PASSWORD: root_password_rahasia # Harus sama dengan DB root password
+    ports:
+      - "8987:80"
+    depends_on:
+      - db
+    networks:
+      - lapanganku-net
+
+networks:
+  lapanganku-net:
+    driver: bridge
+
+volumes:
+  dbdata:
